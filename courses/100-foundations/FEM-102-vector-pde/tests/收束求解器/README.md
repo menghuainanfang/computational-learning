@@ -30,11 +30,24 @@ print(solver.diagnostics)
 
 先解释一个非对角积分项如何进入 `forms[r][s]`，再依次改变空间维数、分量数及次数。用不同的非零边界、非对称反应矩阵重新制造源项，记录每个分量的误差。最后将反应矩阵改为对角，说明为什么退化为分别求解标量问题。
 
-继承CDRModel编写显式数组模型时，需提供diffusion_coef、convection_coef、reaction_coef、source、dirichlet；误差比较再提供solution、gradient。具体返回形状见第三篇note，尤其不能省略m=1的物质轴。
+继承CDRModel编写显式数组模型时，需提供diffusion_coef、convection_coef、reaction_coef、source、dirichlet；误差比较再提供solution、gradient。通用模型的物理点数组最后一轴为空间坐标，设 `S = points.shape[:-1]`、$d$ 为空间维数、$m$ 为分量数。显式模型传给标量积分器的系数和源项回调采用 Cartesian 坐标约定。
 
-## 本次跨维数结果
+| 回调 | 返回形状 | 含义 |
+|---|---|---|
+| `diffusion_coef` | `S` | 共享标量扩散 |
+| `convection_coef` | `S + (d,)` | 共享速度 |
+| `reaction_coef` | `S + (m,m)` | 反应矩阵，行对应方程、列对应试探分量 |
+| `source`、`dirichlet`、`solution` | `S + (m,)` | 源项、边界数据、真解 |
+| `gradient` | `S + (m,d)` | 真解的逐分量空间梯度 |
+| `is_dirichlet_boundary` | `S` | 默认盒区域全边界布尔掩码 |
 
-FEALPy元数据3.4.0、NumPy 2.5.3、NumPy/CPU。下表列最后两档加密的向量整体误差阶；各分量误差及全部18组记录保存在JSON。
+即使 $m=1$，仍保留长度为 1 的分量轴。与[第四篇](../../notes/04-FEALPy耦合系统求解流程.md)的常矩阵主线示例不同，通用模型的反应系数与源项回调返回全部分量，由 `component_field` 提取指定分量。
+
+默认装配求积参数为 `q=p+4`，误差积分采用 `q+2`；$p$ 为有限元次数，`q` 为求积规则参数。修改空间次数或系数时需核对求积精度。
+
+## 原跨维数实验记录
+
+FEALPy元数据3.4.0、NumPy 2.5.3、NumPy/CPU。下表列最后两档加密的向量整体误差阶；各分量误差及全部18组记录保存在[原验证结果](../验证结果.json)。2026-12-08 源码环境复验与原记录一致，具体环境见[课程入口](../../README.md)。
 
 | dim | p | 最细n | 自由度 | L2误差 | L2阶 | H1半范数阶 |
 |---:|---:|---:|---:|---:|---:|---:|
