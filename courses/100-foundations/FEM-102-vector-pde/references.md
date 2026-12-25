@@ -16,11 +16,11 @@
 - [分量排列、变系数非对角块及边界](https://github.com/suanhaitech/meshflow_group/blob/4a77fa266253f8cd3f93220c9f8a422572dfa9a9/courses/100-foundations/FEM-102-vector-pde/notes/02-向量空间与块矩阵.md)
 - [数据接口、积分器与块装配](https://github.com/suanhaitech/meshflow_group/blob/4a77fa266253f8cd3f93220c9f8a422572dfa9a9/courses/100-foundations/FEM-102-vector-pde/notes/03-FEALPy块装配与验证.md)
 
-本课专题一吸收交换反应与模型适定性；专题二将乘积空间、点值表排列、变反应系数和跨分量边界移项展开到实际公式与代码；专题三保留向量误差理论及制造解结果；第四篇复用原专题三的模型数据、项目组织与 FEALPy 对象说明，并从原实验提取六步求解流程及求解后的数据替换练习。源项目的含时与SUPG实现由原项目维护，本课标准Galerkin程序未引入这些能力。
+第一篇从交换反应推导弱形式，第二篇给出自由度排列、变系数反应块和边界消元的计算。第三篇列出制造解的误差及收敛阶，第四篇给出对应的 FEALPy 程序。本课采用稳态 Galerkin 方法。含时问题和 SUPG 稳定化的实现见原项目。
 
-[FEALPy源码](https://github.com/weihuayi/fealpy)用于网格、空间、积分器与求解接口。当前实验结果仍来自随附二维双分量P1程序；变系数线段积分是分析例，并由通用验证脚本核对，不表述为新增的主线数值实验。未声明未读取的教材页码。
+[FEALPy 源码](https://github.com/weihuayi/fealpy)可用于查阅网格、函数空间、积分器和求解接口。讲义中的收敛表来自二维双分量一次元算例。第二篇的变系数线段积分另由通用验证脚本逐项检验。
 
-## 本轮修订依据与图像来源
+## 课程规范与插图来源
 
 - [FEM-101 课程入口](https://github.com/suanhaitech/meshflow_group/tree/main/courses/100-foundations/FEM-101-reaction-advection-diffusion)：参照模型、离散、误差与完整求解流程的组织方式。
 - [FEM-101 适定性修订 PR #7](https://github.com/suanhaitech/meshflow_group/pull/7)：参照范数等价、强制性、唯一性、存在性与连续依赖性的教学推导。
