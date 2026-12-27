@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>四边形变形实验 · MSH-203</title>
+<style>
+body{font:16px/1.65 system-ui;color:#15354a;background:#f2f5f4;max-width:1080px;margin:3% auto;padding:0 16px}small,b{color:#096d69;letter-spacing:.05em}h1{font-size:clamp(23px,4vw,35px);margin:4px 0 15px}section{background:white;padding:18px;border-radius:12px;margin:14px 0}button,select{font:inherit;border:1px solid #bdd0ce;background:white;color:inherit;border-radius:6px;padding:5px 12px}button{background:#096d69;color:white;cursor:pointer}input{accent-color:#096d69;vertical-align:middle}#time{width:40%}canvas{width:100%;display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}p{margin:6px 0;font-size:14px}output{font-variant-numeric:tabular-nums}#warn{color:#b64118}label{display:inline-block;margin:6px}h3{margin:0} @media(max-width:680px){.grid{grid-template-columns:1fr}#time{width:65%}}
+</style>
+<small>MSH-203　/　FEALPy　·　EX05</small><h1>一个顶点移动，两张网格怎样变形？</h1>
+<section><select id="path"><option value="1">第三顶点向右</option><option value="-2">第三顶点移向 (1, 0)</option></select>
+<button id="play">播放</button><input aria-label="几何参数" id="time" type="range" min="0" max="100" value="75"><output id="clock"></output>
+<p id="warn"></p><div class="grid"><div><h3>双线性等参坐标</h3><canvas width="800" height="450" id="q"></canvas><p id="qm"></p></div><div><h3>Wachspress 坐标</h3><canvas width="800" height="450" id="w"></canvas><p id="wm"></p></div></div>
+<p>虚线为初始轮廓，红点为初始顶点均值的像，红线表示运动轨迹。填色采用各小格四角行列式的平均值。<span style="color:#b44713">橙色 0</span> → 白色 1 → <span style="color:#006973">青色 2</span>，超出色标时取端色。</p>
+<b id="gap"></b><canvas id="chart" width="1500" height="265"></canvas>
+<p>曲线为 21 × 21 点采样，青线表示等参坐标，橙线表示 Wachspress 坐标。横轴为几何参数 t，播放速度约每秒 12 帧。向内运动的严格凸性临界值为 5/6，0.84 是第一个无效采样，之后停止计算。</p></section>
+<small>EX02　/　单位正方形</small><section><h3>同一点的权重可以怎样改变？</h3>
+<label>x <input id="x" type="range" value="50"></label><label>y <input id="y" type="range" value="50"></label>
+<select id="mode"><option>自由参数</option><option>泡函数扰动</option></select>
+<label>参数 <input id="u" type="range" value="50"></label><label>右移量 h <input id="h" type="range" value="100"></label>
+<p id="res"></p><p>试一试：把点放在中心，右移量设为 1，将自由参数从最小拖到最大。再把点放到下边界重复操作。</p></section>
+<script>
+const data=DATA_HERE, $=id=>document.getElementById(id), f=x=>x.toFixed(5);
+let timer, curves;
+function calc(rows,t,draw,id){
+ const a=+$('path').value*t,b=a<0?a:0;
+ let D=[],P=[],lo=Infinity,sm=Infinity,hi=0;
+ for(const [x,y,l,g,h] of rows){
+  let det=1+a*g+b*h, trace=(1+a*g)**2+(a*h)**2+(b*g)**2+(1+b*h)**2;
+  let big=(trace+Math.sqrt(Math.max(0,trace*trace-4*det*det)))/2;
+  lo=Math.min(lo,det);sm=Math.min(sm,Math.abs(det)/Math.sqrt(big));hi=Math.max(hi,big/Math.abs(det));
+  D.push(det);P.push([44+168*(x+a*l),397-168*(y+b*l)]);
+ }
+ if(!draw)return [lo,sm,hi];
+ let c=$(id).getContext('2d');c.clearRect(0,0,800,450);
+ function line(ps,col,width,fill){c.beginPath();ps.forEach(p=>c.lineTo(...p));c.strokeStyle=col;c.lineWidth=width;if(fill){c.closePath();c.fillStyle=fill;c.fill()}c.stroke()}
+ for(let i=0;i<20;i++)for(let j=0;j<20;j++){
+ let k=21*i+j,ii=[k,k+1,k+22,k+21],s=ii.reduce((z,m)=>z+D[m],0)/4-1;
+ let rgb=(s<0?[196,77,18]:[0,116,123]).map(z=>Math.round(250+(z-250)*Math.min(1,Math.abs(s))));
+ line(ii.map(m=>P[m]),'#24455399',1.3,'rgb('+rgb.join(',')+')')}
+ c.setLineDash([9,7]);line([[44,397],[380,397],[548,61],[44,229],[44,397]],'#304c62',3);c.setLineDash([]);
+ line([[254,271],P[220]],'#ba2f29',4);c.beginPath();c.arc(...P[220],7,0,7);c.fillStyle='#ba2f29';c.fill();
+ $(id+'m').textContent='最小 det '+f(lo)+'　最小 σ '+f(sm)+'　最大 κ '+f(hi);
+ return P[220].map(z=>z/168);
+}
+function reset(){
+ stop();let end=+$('path').value<0?84:100;
+ $('time').max=end;curves=Object.values(data).map(rows=>Array.from({length:end===84?84:101},(_,k)=>calc(rows,k/100,false)));render()
+}
+function render(){
+ let k=+$('time').value,fail=k===84&&+$('path').value<0;
+ $('clock').textContent=' t = '+(k/100).toFixed(2);
+ $('warn').textContent=fail?'已失去严格凸性。下方保留最后有效帧 t = 0.83。':'';
+ if(fail)k--;
+ let p=calc(data.Q1,k/100,true,'q'),r=calc(data.W,k/100,true,'w');
+ $('gap').textContent='两像间距　'+Math.hypot(p[0]-r[0],p[1]-r[1]).toFixed(7);
+ let c=$('chart').getContext('2d');c.clearRect(0,0,1500,265);c.font='22px sans-serif';
+ ['最小 det J','最小 σ','最大 κ'].forEach((title,j)=>{
+ let vals=curves.flat().map(row=>row[j]),min=Math.min(...vals),max=Math.max(...vals),den=max-min||1,x=55+500*j;
+ c.fillStyle='#15354a';c.fillText(title+'   '+min.toFixed(2)+' – '+max.toFixed(2),x,42);
+ c.fillText('0',x,253);c.fillText(((curves[0].length-1)/100).toFixed(2),x+351,253);
+ function xx(i){return x+i*395/(curves[0].length-1)}
+ c.strokeStyle='#a6aeb6';c.lineWidth=2;c.beginPath();c.moveTo(xx(k),55);c.lineTo(xx(k),220);c.stroke();
+ curves.forEach((s,m)=>{c.beginPath();s.forEach((row,i)=>c.lineTo(xx(i),215-150*(row[j]-min)/den));c.lineWidth=4;c.strokeStyle=m?'#cd6234':'#007776';c.stroke()})
+ })
+}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='播放'}
+$('play').onclick=()=>{if(timer)return stop();let s=$('time');if(+s.value>=+s.max)s.value=0;$('play').textContent='暂停';timer=setInterval(()=>{s.value=+s.value+1;render();if(+s.value>=+s.max)stop()},83)};
+$('path').onchange=reset;$('time').oninput=render;reset();
+function square(){
+ let [x,y,u,h]=['x','y','u','h'].map(i=>+$(i).value/100),a=Math.max(0,x+y-1),b=Math.min(x,y),e=2*u-1;
+ let t=$('mode').selectedIndex?x*y+e*x*y*(1-x)*(1-y):a+(b-a)*u,L=[1-x-y+t,x-t,t,y-t];
+ $('res').textContent='点 ('+x+', '+y+')　h = '+h+'　可行区间 ['+f(a)+', '+f(b)+']　'+($('mode').selectedIndex?'ε = '+f(e):'')+'　λ₃ = '+f(t)+'　权重 ('+L.map(f).join(', ')+')　重构误差 '+Math.hypot(L[1]+t-x,L[3]+t-y).toExponential(1)+'　像 ('+f(x+h*t)+', '+f(y)+')'
+}
+for(let i of ['x','y','u','h','mode'])$(i).oninput=square;square()
+</script></html>
